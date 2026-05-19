@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>비용 분석 대시보드</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --bg-card-hover: #f1f5f9;
+            --border-color: #e2e8f0;
+            --accent-blue: #1d4ed8;
+            --accent-blue-glow: rgba(29,78,216,0.25);
+            --accent-emerald: #059669;
+            --accent-amber: #d97706;
+            --accent-rose: #dc2626;
+            --accent-violet: #7c3aed;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-dim: #94a3b8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header-bar {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 40%, #2563eb 100%);
+            border-bottom: 1px solid rgba(0,0,0,0.1);
+            padding: 2.5rem 0;
+            position: relative;
+            overflow: hidden;
+            color: #ffffff;
+        }
+        .header-bar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(ellipse at 70% 50%, rgba(255,255,255,0.1), transparent 60%);
+        }
+        .header-bar h1 {
+            font-weight: 700;
+            font-size: 1.75rem;
+            letter-spacing: -0.02em;
+            position: relative;
+        }
+        .header-bar .subtitle {
+            color: rgba(255,255,255,0.85);
+            font-size: 0.875rem;
+            font-weight: 400;
+            position: relative;
+        }
+
+        /* Control Bar */
+        .control-bar {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem 2rem;
+            margin-top: -1.5rem;
+            position: relative;
+            z-index: 2;
+            backdrop-filter: blur(12px);
+        }
+        .month-select {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-primary);
+            border-radius: 10px;
+            padding: 0.65rem 1rem;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+        }
+        .month-select:focus {
+            border-color: var(--accent-blue);
+            box-shadow: 0 0 0 3px var(--accent-blue-glow);
+            background: #ffffff;
+            color: var(--text-primary);
+        }
+        .month-select option {
+            background: #ffffff;
+            color: var(--text-primary);
+        }
+
+        /* Buttons */
+        .btn-glass {
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: var(--text-secondary);
+            border-radius: 10px;
+            padding: 0.6rem 1.25rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .btn-glass:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
+            color: var(--text-primary);
+            transform: translateY(-1px);
+        }
+        .btn-glass-primary {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            color: #1d4ed8;
+        }
+        .btn-glass-primary:hover {
+            background: #dbeafe;
+            border-color: #93c5fd;
+            color: #1e3a8a;
+            box-shadow: 0 4px 12px rgba(29,78,216,0.15);
+        }
+        .btn-glass-danger {
+            background: #fef2f2;
+            border-color: #fecaca;
+            color: var(--accent-rose);
+        }
+        .btn-glass-danger:hover {
+            background: #fee2e2;
+            border-color: #fca5a5;
+            color: #b91c1c;
+            box-shadow: 0 4px 12px rgba(220,38,38,0.15);
+        }
+
+        /* File Cards */
+        .file-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 14px;
+            overflow: hidden;
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            height: 100%;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.03), 0 2px 4px -1px rgba(0,0,0,0.02);
+        }
+        .file-card:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 10px 20px -5px rgba(0,0,0,0.08), 0 4px 6px -2px rgba(0,0,0,0.04);
+            transform: translateY(-2px);
+        }
+        .card-header-custom {
+            padding: 1rem 1.25rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            background: #f8fafc;
+        }
+        .card-header-custom .card-title {
+            font-weight: 600;
+            font-size: 0.85rem;
+            letter-spacing: -0.01em;
+        }
+        .badge-count {
+            font-size: 0.7rem;
+            font-weight: 600;
+            padding: 0.25rem 0.6rem;
+            border-radius: 20px;
+            background: #f1f5f9;
+            color: var(--text-dim);
+            border: 1px solid #e2e8f0;
+        }
+        .badge-count.has-files {
+            background: #ecfdf5;
+            color: var(--accent-emerald);
+            border-color: #a7f3d0;
+        }
+
+        /* File list */
+        .file-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            min-height: 50px;
+        }
+        .file-list-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.6rem 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            transition: background 0.15s;
+        }
+        .file-list-item:hover {
+            background: #f8fafc;
+        }
+        .file-list-item:last-child { border-bottom: none; }
+        .file-list-item .filename { flex: 1; padding-right: 0.75rem; word-break: break-all; }
+        .file-list-item.empty-state {
+            justify-content: center;
+            color: var(--text-dim);
+            font-style: italic;
+            font-size: 0.78rem;
+            padding: 1.25rem;
+        }
+
+        .btn-remove {
+            color: var(--text-dim);
+            background: none;
+            border: none;
+            padding: 2px;
+            cursor: pointer;
+            transition: color 0.2s;
+            font-size: 0.9rem;
+        }
+        .btn-remove:hover { color: var(--accent-rose); }
+
+        .card-footer-custom {
+            padding: 0.75rem 1.25rem;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+            background: #f8fafc;
+        }
+        .btn-add-file {
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+            background: #ffffff;
+            border: 1px dashed #cbd5e1;
+            border-radius: 8px;
+            padding: 0.4rem 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-add-file:hover {
+            border-color: #93c5fd;
+            color: #2563eb;
+            background: #eff6ff;
+        }
+
+        /* Action Container */
+        .action-container {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-top: 2rem;
+        }
+        .action-container h5 {
+            font-weight: 600;
+            font-size: 0.95rem;
+            letter-spacing: -0.01em;
+        }
+
+        .form-check-input {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+        }
+        .form-check-input:checked {
+            background-color: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+        .form-check-label {
+            font-size: 0.875rem;
+            color: var(--text-primary);
+        }
+
+        .run-btn {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            border: none;
+            padding: 0.85rem 2.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border-radius: 12px;
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            letter-spacing: -0.01em;
+            box-shadow: 0 4px 15px rgba(29,78,216,0.25);
+        }
+        .run-btn:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px var(--accent-blue-glow);
+            color: white;
+        }
+        .run-btn:active {
+            transform: translateY(0);
+        }
+
+        .loader { display: none; }
+
+        /* Spinner override */
+        .spinner-border { color: var(--accent-blue) !important; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .control-bar { padding: 1rem; }
+            .header-bar { padding: 1.5rem 0; }
+            .header-bar h1 { font-size: 1.35rem; }
+        }
+
+        /* Fade-in animation */
+        .fade-up {
+            opacity: 0;
+            transform: translateY(12px);
+            animation: fadeUp 0.5s ease forwards;
+        }
+        @keyframes fadeUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-up:nth-child(1) { animation-delay: 0.05s; }
+        .fade-up:nth-child(2) { animation-delay: 0.1s; }
+        .fade-up:nth-child(3) { animation-delay: 0.15s; }
+        .fade-up:nth-child(4) { animation-delay: 0.2s; }
+        .fade-up:nth-child(5) { animation-delay: 0.25s; }
+        .fade-up:nth-child(6) { animation-delay: 0.3s; }
+        .fade-up:nth-child(7) { animation-delay: 0.35s; }
+        .fade-up:nth-child(8) { animation-delay: 0.4s; }
+    </style>
+</head>
+<body>
+
+<div class="header-bar">
+    <div class="container">
+        <h1><i class="bi bi-bar-chart-line-fill me-2"></i>비용 분석 대시보드</h1>
+        <p class="subtitle mb-0">SAP · 홈택스 · 수선비 자료를 자동 매칭하여 부가세 분석을 수행합니다</p>
+    </div>
+</div>
+
+<div class="container" style="padding-bottom:3rem;">
+    <!-- Control Bar -->
+    <div class="control-bar mb-4">
+        <div class="row align-items-center g-3">
+            <div class="col-md-3">
+                <label class="form-label text-secondary small fw-500 mb-1">작업 기준 월</label>
+                <select id="baseMonth" class="form-select month-select">
+                    <option value="1">1월</option>
+                    <option value="2">2월</option>
+                    <option value="3">3월</option>
+                    <option value="4">4월</option>
+                    <option value="5">5월</option>
+                    <option value="6">6월</option>
+                    <option value="7">7월</option>
+                    <option value="8">8월</option>
+                    <option value="9">9월</option>
+                    <option value="10">10월</option>
+                    <option value="11">11월</option>
+                    <option value="12">12월</option>
+                </select>
+            </div>
+            <div class="col-md-9 text-md-end d-flex flex-wrap justify-content-md-end gap-2 align-items-end">
+                <button id="btnResetFiles" class="btn btn-glass btn-glass-danger">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>파일 초기화
+                </button>
+                <button id="btnSelectFolder" class="btn btn-glass btn-glass-primary">
+                    <i class="bi bi-folder2-open me-1"></i>일괄 폴더 불러오기
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Cards -->
+    <div id="fileAreas" class="row g-3"></div>
+
+    <!-- Action Area -->
+    <div class="action-container">
+        <div class="row align-items-center">
+            <div class="col-md-6 mb-3 mb-md-0">
+                <h5 class="mb-3">분석 항목 선택</h5>
+                <div class="d-flex flex-wrap gap-4">
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type1" value="1. 기타비용" checked>
+                        <label class="form-check-label" for="type1">1. 기타비용</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type2" value="2. KCl">
+                        <label class="form-check-label" for="type2">2. KCl</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type3" value="3. 운송료">
+                        <label class="form-check-label" for="type3">3. 운송료</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type4" value="4. LNG">
+                        <label class="form-check-label" for="type4">4. LNG</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type5" value="5. 상품">
+                        <label class="form-check-label" for="type5">5. 상품</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="radio" name="analysisType" id="type6" value="6. 매출">
+                        <label class="form-check-label" for="type6">6. 매출</label>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 text-md-end">
+                <button id="btnRun" class="btn run-btn">
+                    <i class="bi bi-play-fill me-1"></i>분석 실행
+                </button>
+                <div id="loading" class="spinner-border loader ms-3" role="status">
+                    <span class="visually-hidden">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const currentMonth = new Date().getMonth() + 1;
+    document.getElementById('baseMonth').value = currentMonth;
+
+    const BASE = '{{ base_path }}';
+
+    const fileKeys = [
+        { id: 'sap_prev',     title: 'SAP 자료 (전월)',     color: '#60a5fa', icon: 'bi-database' },
+        { id: 'sap_curr',     title: 'SAP 자료 (당월)',     color: '#3b82f6', icon: 'bi-database-fill' },
+        { id: 'htx_pur_prev', title: '홈택스 매입 (전월)',   color: '#34d399', icon: 'bi-receipt' },
+        { id: 'htx_pur_curr', title: '홈택스 매입 (당월)',   color: '#10b981', icon: 'bi-receipt-cutoff' },
+        { id: 'htx_sal_prev', title: '홈택스 매출 (전월)',   color: '#fbbf24', icon: 'bi-cart' },
+        { id: 'htx_sal_curr', title: '홈택스 매출 (당월)',   color: '#f59e0b', icon: 'bi-cart-fill' },
+        { id: 'ref_prev',     title: '참고자료 (전월)',      color: '#a78bfa', icon: 'bi-file-earmark-text' },
+        { id: 'ref_curr',     title: '참고자료 (당월)',      color: '#8b5cf6', icon: 'bi-file-earmark-text-fill' }
+    ];
+
+    // filesData: category → [{name: string, file: File}]
+    let filesData = {};
+    fileKeys.forEach(k => { filesData[k.id] = []; });
+
+    function renderFileAreas() {
+        const container = document.getElementById('fileAreas');
+        container.innerHTML = '';
+
+        fileKeys.forEach((cfg, i) => {
+            const col = document.createElement('div');
+            col.className = 'col-md-6 col-lg-3 fade-up';
+
+            const count = filesData[cfg.id].length;
+            let listHtml = '';
+            if (count === 0) {
+                listHtml = `<li class="file-list-item empty-state">파일 없음</li>`;
+            } else {
+                filesData[cfg.id].forEach((item, idx) => {
+                    listHtml += `
+                        <li class="file-list-item">
+                            <span class="filename" title="${item.name}">${item.name}</span>
+                            <button class="btn-remove" onclick="removeFile('${cfg.id}', ${idx})" title="삭제">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </li>`;
+                });
+            }
+
+            col.innerHTML = `
+                <div class="file-card">
+                    <div class="card-header-custom">
+                        <span class="card-title" style="color:${cfg.color}">
+                            <i class="${cfg.icon} me-2"></i>${cfg.title}
+                        </span>
+                        <span class="badge-count ${count > 0 ? 'has-files' : ''}">${count}</span>
+                    </div>
+                    <ul class="file-list">${listHtml}</ul>
+                    <div class="card-footer-custom">
+                        <button class="btn-add-file" onclick="addFiles('${cfg.id}')">
+                            <i class="bi bi-plus-lg me-1"></i>파일 추가
+                        </button>
+                    </div>
+                </div>`;
+            container.appendChild(col);
+        });
+    }
+
+    // 파일 삭제 — 순수 클라이언트 측
+    window.removeFile = function(category, index) {
+        filesData[category].splice(index, 1);
+        renderFileAreas();
+    };
+
+    // 파일 추가 — 브라우저 파일 선택 다이얼로그
+    let activeCategory = null;
+    const hiddenFileInput = document.createElement('input');
+    hiddenFileInput.type = 'file';
+    hiddenFileInput.multiple = true;
+    hiddenFileInput.accept = '.xls,.xlsx,.csv';
+    hiddenFileInput.style.display = 'none';
+    document.body.appendChild(hiddenFileInput);
+
+    window.addFiles = function(category) {
+        activeCategory = category;
+        hiddenFileInput.value = '';
+        hiddenFileInput.click();
+    };
+
+    hiddenFileInput.addEventListener('change', function() {
+        if (!this.files.length || !activeCategory) return;
+        const category = activeCategory;
+
+        Array.from(this.files).forEach(f => {
+            filesData[category].push({ name: f.name, file: f });
+        });
+
+        // 홈택스 파일 업로드 시 자동 진단
+        const isHtx = category.startsWith('htx_');
+        if (isHtx && this.files.length === 1) {
+            runHometaxDiagnosis(this.files[0]);
+        }
+
+        renderFileAreas();
+    });
+
+    // 홈택스 파일 자동 진단
+    async function runHometaxDiagnosis(file) {
+        const formData = new FormData();
+        formData.append('file', file);
+        try {
+            const res = await fetch(`${BASE}/api/check_hometax`, { method: 'POST', body: formData });
+            const data = await res.json();
+            if (!data.success) return;
+
+            const hasRemarks = data.nonEmptyRemarks > 0;
+            const remarkText = hasRemarks
+                ? `<strong style="color:#059669">비고 열에 ${data.nonEmptyRemarks}개의 값이 있습니다.</strong><br>
+                   <small style="color:#475569">샘플: ${(data.remarkSamples || []).slice(0,3).join(', ')}</small>`
+                : `<span style="color:#dc2626">비고 열이 비어있거나 없습니다.</span>`;
+
+            Swal.fire({
+                title: '홈택스 파일 진단',
+                html: `
+                    <div style="text-align:left;font-size:0.9rem;line-height:1.8">
+                        <div><b>파일명:</b> ${data.filename}</div>
+                        <div><b>총 행 수:</b> ${data.totalRows.toLocaleString()}행</div>
+                        <div><b>헤더 감지:</b> ${data.headerFound ? '성공' : '실패'}</div>
+                        <div class="mt-2">${remarkText}</div>
+                    </div>`,
+                icon: hasRemarks ? 'success' : 'warning',
+                background: hasRemarks ? '#f0fdf4' : '#fef9c3',
+                color: hasRemarks ? '#065f46' : '#854d0e',
+                confirmButtonColor: hasRemarks ? '#059669' : '#eab308',
+                confirmButtonText: '확인'
+            });
+        } catch(e) {
+            console.error('홈택스 진단 오류', e);
+        }
+    }
+
+    // 파일 초기화 — 순수 클라이언트 측
+    document.getElementById('btnResetFiles').addEventListener('click', () => {
+        if (confirm('모든 첨부 파일을 초기화하시겠습니까?')) {
+            fileKeys.forEach(k => { filesData[k.id] = []; });
+            renderFileAreas();
+        }
+    });
+
+    // 폴더 일괄 불러오기 — webkitdirectory → 서버에서 파일명 기준 분류
+    const hiddenFolderInput = document.createElement('input');
+    hiddenFolderInput.type = 'file';
+    hiddenFolderInput.webkitdirectory = true;
+    hiddenFolderInput.multiple = true;
+    hiddenFolderInput.accept = '.xls,.xlsx,.csv';
+    hiddenFolderInput.style.display = 'none';
+    document.body.appendChild(hiddenFolderInput);
+
+    document.getElementById('btnSelectFolder').addEventListener('click', () => {
+        hiddenFolderInput.value = '';
+        hiddenFolderInput.click();
+    });
+
+    hiddenFolderInput.addEventListener('change', async function() {
+        if (!this.files.length) return;
+
+        const month = parseInt(document.getElementById('baseMonth').value, 10);
+        const atype = document.querySelector('input[name="analysisType"]:checked').value;
+
+        const btn = document.getElementById('btnSelectFolder');
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status"></span>분류중...`;
+        btn.disabled = true;
+
+        const allFiles = Array.from(this.files).filter(f => {
+            const ext = f.name.split('.').pop().toLowerCase();
+            return ['xls','xlsx','csv'].includes(ext);
+        });
+
+        if (!allFiles.length) {
+            Swal.fire({ title: '알림', text: '엑셀/CSV 파일이 없습니다.', icon: 'warning', confirmButtonColor: '#eab308' });
+            btn.innerHTML = `<i class="bi bi-folder2-open me-1"></i>일괄 폴더 불러오기`;
+            btn.disabled = false;
+            return;
+        }
+
+        try {
+            // 파일명만 서버로 전송하여 분류 요청
+            const filenames = allFiles.map(f => f.name);
+            const res = await fetch(`${BASE}/api/classify_filenames`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filenames, month, atype })
+            });
+            const data = await res.json();
+
+            if (data.success) {
+                // 분류 결과에 따라 File 객체를 filesData에 추가
+                let total = 0;
+                for (const [cat, names] of Object.entries(data.matches)) {
+                    names.forEach(name => {
+                        const fileObj = allFiles.find(f => f.name === name);
+                        if (fileObj) {
+                            filesData[cat].push({ name: fileObj.name, file: fileObj });
+                            total++;
+                        }
+                    });
+                }
+
+                renderFileAreas();
+
+                if (total === 0) {
+                    Swal.fire({
+                        title: '분류 결과',
+                        text: '자동 분류된 파일이 없습니다. 파일명에 "SAP", "홈택스 자료", "참고자료" 및 월 정보(예: 5월)가 포함되어 있는지 확인하세요.',
+                        icon: 'warning',
+                        confirmButtonColor: '#eab308'
+                    });
+                } else {
+                    const summary = Object.entries(data.matches)
+                        .filter(([, names]) => names.length > 0)
+                        .map(([k, names]) => {
+                            const cfg = fileKeys.find(f => f.id === k);
+                            return `${cfg ? cfg.title : k}: ${names.length}개`;
+                        }).join('<br>');
+                    Swal.fire({
+                        title: `${total}개 파일 분류 완료`,
+                        html: summary || '파일이 분류되었습니다.',
+                        icon: 'success',
+                        confirmButtonColor: '#059669'
+                    });
+                }
+            } else {
+                Swal.fire({ title: '오류', text: data.error || '분류 실패', icon: 'error' });
+            }
+        } catch(e) {
+            Swal.fire({ title: '오류', text: '네트워크 오류가 발생했습니다.', icon: 'error' });
+            console.error(e);
+        } finally {
+            btn.innerHTML = `<i class="bi bi-folder2-open me-1"></i>일괄 폴더 불러오기`;
+            btn.disabled = false;
+        }
+    });
+
+    // 분석 실행 — 모든 파일을 FormData로 서버에 전송
+    document.getElementById('btnRun').addEventListener('click', async () => {
+        const atype = document.querySelector('input[name="analysisType"]:checked').value;
+        const baseMonth = document.getElementById('baseMonth').value;
+        const loader = document.getElementById('loading');
+        const runBtn = document.getElementById('btnRun');
+
+        runBtn.style.display = 'none';
+        loader.style.display = 'inline-block';
+
+        try {
+            const formData = new FormData();
+            formData.append('atype', atype);
+            formData.append('baseMonth', baseMonth);
+
+            // 카테고리별 파일을 FormData에 첨부
+            fileKeys.forEach(cfg => {
+                filesData[cfg.id].forEach(item => {
+                    formData.append(`file_${cfg.id}`, item.file, item.name);
+                });
+            });
+
+            const res = await fetch(`${BASE}/api/run_analysis`, { method: 'POST', body: formData });
+            const data = await res.json();
+
+            if (data.success) {
+                const result = await Swal.fire({
+                    title: '분석 완료',
+                    html: `<div>${data.message}</div><div class="mt-2 text-muted small">아래 버튼으로 결과 파일을 다운로드하세요.</div>`,
+                    icon: 'success',
+                    background: '#eff6ff',
+                    color: '#1e3a8a',
+                    showCancelButton: true,
+                    confirmButtonColor: '#1d4ed8',
+                    cancelButtonColor: '#6b7280',
+                    confirmButtonText: '<i class="bi bi-download me-1"></i>결과 다운로드',
+                    cancelButtonText: '닫기'
+                });
+                if (result.isConfirmed && data.downloadUrl) {
+                    const a = document.createElement('a');
+                    a.href = data.downloadUrl;
+                    a.download = '';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                }
+            } else {
+                Swal.fire({
+                    title: '오류 발생',
+                    text: data.message,
+                    icon: 'warning',
+                    background: '#fef9c3',
+                    color: '#854d0e',
+                    confirmButtonColor: '#eab308'
+                });
+            }
+        } catch(e) {
+            Swal.fire({
+                title: '오류',
+                text: '네트워크 오류가 발생했습니다.',
+                icon: 'warning',
+                background: '#fef9c3',
+                color: '#854d0e',
+                confirmButtonColor: '#eab308'
+            });
+        } finally {
+            runBtn.style.display = 'inline-block';
+            loader.style.display = 'none';
+        }
+    });
+
+    renderFileAreas();
+</script>
+</body>
+</html>
